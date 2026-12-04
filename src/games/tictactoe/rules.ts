@@ -66,8 +66,10 @@ export function applyAction(state: GameState, action: Action, by: Mark): GameSta
       const starter = other(state.starter)
       return { ...state, seq: state.seq + 1, board: emptyBoard(), turn: starter, starter, result: null }
     }
-    default:
-      // leave arrives with players leaving (#11).
-      return state
+    case 'leave': {
+      // Only the host reports its guest gone; the room goes back to waiting for a fresh game 1.
+      if (by !== 'X' || state.players.O === null) return state
+      return { ...initialState(state.players.X), seq: state.seq + 1 }
+    }
   }
 }
