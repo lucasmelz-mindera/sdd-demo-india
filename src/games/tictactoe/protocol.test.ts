@@ -12,6 +12,14 @@ function playing(): GameState {
 }
 
 describe('parseMessage: valid messages', () => {
+  it('parses roomFull', () => {
+    expect(parseMessage({ type: 'roomFull' })).toEqual({ type: 'roomFull' })
+  })
+
+  it('drops extra fields on roomFull', () => {
+    expect(parseMessage({ type: 'roomFull', extra: 1 })).toEqual({ type: 'roomFull' })
+  })
+
   it('parses join and trims the name', () => {
     expect(parseMessage({ type: 'join', name: '  Ben ', emoji: '🐸' })).toEqual({
       type: 'join',

@@ -23,10 +23,34 @@ export class CreateRoomError extends Error {
   }
 }
 
-/** Registers `tictactoe-sdd-<roomId>` on the PeerJS cloud and holds the room's only GameState. */
-export function createHostRoom(host: Player, events: HostRoomEvents): Promise<HostRoom> {
-  const roomId = generateRoomId()
+/** Opens `tictactoe-sdd-<roomId>` on the PeerJS cloud; rejects with the PeerJS error type if that fails. */
+function openPeer(roomId: string): Promise<Peer> {
   const peer = new Peer(hostPeerId(roomId))
+  return new Promise((resolve, reject) => {
+    peer.once('open', () => resolve(peer))
+    peer.on('error', (error) => {
+      if (peer.open) return
+      peer.destroy()
+      reject(new CreateRoomError(error.type))
+    })
+  })
+}
+
+/** Registers a fresh room ID, retrying once with a new one if it is taken, and holds the room's only GameState. */
+export async function createHostRoom(host: Player, events: HostRoomEvents): Promise<HostRoom> {
+  let roomId = generateRoomId()
+  let peer: Peer
+  try {
+    peer = await openPeer(roomId)
+  } catch (error) {
+    if (!(error instanceof CreateRoomError) || error.type !== 'unavailable-id') throw error
+    roomId = generateRoomId()
+    peer = await openPeer(roomId)
+  }
+  return hostRoom(peer, roomId, host, events)
+}
+
+function hostRoom(peer: Peer, roomId: string, host: Player, events: HostRoomEvents): HostRoom {
   let state = initialState(host)
   let guest: DataConnection | null = null
 
@@ -56,8 +80,11 @@ export function createHostRoom(host: Player, events: HostRoomEvents): Promise<Ho
 
   peer.on('connection', (conn) => {
     if (guest) {
-      // Room full: the roomFull message lands with #10; for now the newcomer is just turned away.
-      conn.on('open', () => conn.close())
+      // Only the first guest gets in; anyone after is told the room is full, then closed once that is sent.
+      conn.on('open', () => {
+        send(conn, { type: 'roomFull' })
+        conn.close({ flush: true })
+      })
       return
     }
     guest = conn
@@ -71,12 +98,5 @@ export function createHostRoom(host: Player, events: HostRoomEvents): Promise<Ho
     })
   })
 
-  return new Promise((resolve, reject) => {
-    peer.once('open', () => resolve(room))
-    peer.on('error', (error) => {
-      if (peer.open) return
-      peer.destroy()
-      reject(new CreateRoomError(error.type))
-    })
-  })
+  return room
 }
