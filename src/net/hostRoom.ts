@@ -4,7 +4,11 @@ import { applyAction, initialState } from '../games/tictactoe/rules'
 import type { Action, GameState, Message, Player } from '../games/tictactoe/types'
 import { generateRoomId, hostPeerId } from '../room/roomId'
 
-export type HostRoomEvents = { onState(state: GameState): void }
+export type HostRoomEvents = {
+  onState(state: GameState): void
+  /** The seated guest's connection closed; the room is already back to waiting. */
+  onGuestLeft(name: string): void
+}
 
 export type HostRoom = {
   readonly roomId: string
@@ -64,6 +68,10 @@ function hostRoom(peer: Peer, roomId: string, host: Player, events: HostRoomEven
     events.onState(state)
   }
 
+  // A closing or refreshing tab closes its connection on purpose, so the guest hears about it at once.
+  const onPageHide = () => peer.destroy()
+  window.addEventListener('pagehide', onPageHide)
+
   const room: HostRoom = {
     roomId,
     get state() {
@@ -74,6 +82,7 @@ function hostRoom(peer: Peer, roomId: string, host: Player, events: HostRoomEven
       if (guest) send(guest, { type: 'state', state })
     },
     close() {
+      window.removeEventListener('pagehide', onPageHide)
       peer.destroy()
     },
   }
@@ -88,6 +97,20 @@ function hostRoom(peer: Peer, roomId: string, host: Player, events: HostRoomEven
       return
     }
     guest = conn
+    // A departed guest surfaces as `close` or `error`, sometimes both; only the first one counts.
+    // A tab that vanishes without closing its channel only shows up as a failed connection, after ~15 s.
+    const left = () => {
+      if (guest !== conn) return
+      guest = null
+      const name = state.players.O?.name
+      room.act({ type: 'leave' })
+      if (name !== undefined) events.onGuestLeft(name)
+    }
+    conn.on('close', left)
+    conn.on('error', left)
+    conn.peerConnection.addEventListener('connectionstatechange', () => {
+      if (conn.peerConnection?.connectionState === 'failed') left()
+    })
     conn.on('data', (data) => {
       const msg = parseMessage(data)
       if (msg?.type === 'join') update(applyAction(state, { type: 'join', player: { name: msg.name, emoji: msg.emoji } }, 'O'))

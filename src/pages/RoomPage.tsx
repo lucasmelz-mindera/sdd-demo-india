@@ -10,11 +10,13 @@ import { canPlay, statusText } from '../games/tictactoe/view'
 import type { HostRoom } from '../net/hostRoom'
 import { joinRoom, type GuestRoom } from '../net/guestRoom'
 import { isRoomId, roomLink } from '../room/roomId'
-import { useHostRoom } from '../room/useRoomSession'
+import { useGuestLeft, useHostRoom } from '../room/useRoomSession'
 import styles from './Page.module.css'
 
 const ROOM_NOT_FOUND = 'Room not found — it may have closed'
 const ROOM_FULL = 'Room full — this game already has two players'
+const guestLeftText = (name: string) => `${name} left — waiting for an opponent…`
+const roomClosedText = (name: string) => `${name} left — the room is closed`
 
 export function RoomPage() {
   const { roomId = '' } = useParams()
@@ -35,7 +37,8 @@ export function RoomPage() {
 }
 
 function HostView({ room }: { room: HostRoom }) {
-  if (room.state.players.O === null) return <Waiting roomId={room.roomId} />
+  const guestLeft = useGuestLeft(room.roomId)
+  if (room.state.players.O === null) return <Waiting roomId={room.roomId} guestLeft={guestLeft} />
   return (
     <Game
       state={room.state}
@@ -46,7 +49,7 @@ function HostView({ room }: { room: HostRoom }) {
   )
 }
 
-function Waiting({ roomId }: { roomId: string }) {
+function Waiting({ roomId, guestLeft }: { roomId: string; guestLeft: string | null }) {
   const link = roomLink(roomId)
   const [copied, setCopied] = useState(false)
 
@@ -61,6 +64,11 @@ function Waiting({ roomId }: { roomId: string }) {
 
   return (
     <>
+      {guestLeft !== null && (
+        <p className={styles.message} role="status">
+          {guestLeftText(guestLeft)}
+        </p>
+      )}
       <output className={styles.link}>{link}</output>
       <button className={styles.copy} type="button" onClick={copy}>
         Copy link
@@ -70,7 +78,7 @@ function Waiting({ roomId }: { roomId: string }) {
           Copied
         </span>
       )}
-      <p className={styles.message}>Waiting for an opponent…</p>
+      {guestLeft === null && <p className={styles.message}>Waiting for an opponent…</p>}
     </>
   )
 }
@@ -79,6 +87,7 @@ function GuestView({ roomId }: { roomId: string }) {
   const guestRef = useRef<GuestRoom | null>(null)
   const [phase, setPhase] = useState<'form' | 'connecting' | 'notFound' | 'full'>('form')
   const [state, setState] = useState<GameState | null>(null)
+  const [hostLeft, setHostLeft] = useState<string | null>(null)
 
   useEffect(() => () => guestRef.current?.close(), [])
 
@@ -88,9 +97,11 @@ function GuestView({ roomId }: { roomId: string }) {
       onState: setState,
       onRoomNotFound: () => setPhase('notFound'),
       onRoomFull: () => setPhase('full'),
+      onHostLeft: setHostLeft,
     })
   }
 
+  if (hostLeft !== null) return <Notice message={roomClosedText(hostLeft)} />
   if (state) {
     // No optimistic update: the board changes only when the host's next snapshot arrives.
     return (

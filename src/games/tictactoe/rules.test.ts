@@ -263,3 +263,47 @@ describe('playAgain', () => {
     expect(game3.turn).toBe('X')
   })
 })
+
+describe('leave', () => {
+  it('by X resets mid-game to waiting, with seq continuing', () => {
+    const state = play(playing(), [
+      [4, 'X'],
+      [0, 'O'],
+    ])
+    const next = applyAction(state, { type: 'leave' }, 'X')
+    expect(next).toEqual({ ...initialState(ana), seq: state.seq + 1 })
+  })
+
+  it('by X resets a finished game after O started it, so X starts again', () => {
+    const game1 = play(playing(), winningGame([0, 1, 2]))
+    const game2 = applyAction(game1, { type: 'playAgain' }, 'X')
+    expect(game2.starter).toBe('O')
+    const next = applyAction(game2, { type: 'leave' }, 'X')
+    expect(next.players).toEqual({ X: ana, O: null })
+    expect(next.board).toEqual(Array(9).fill(null))
+    expect(next.turn).toBe('X')
+    expect(next.starter).toBe('X')
+    expect(next.result).toBeNull()
+    expect(next.seq).toBe(game2.seq + 1)
+  })
+
+  it('lets the next guest start a fresh game 1 with X to move', () => {
+    const left = applyAction(play(playing(), [[4, 'X']]), { type: 'leave' }, 'X')
+    const carl: Player = { name: 'Carl', emoji: '🐼' }
+    const next = applyAction(left, { type: 'join', player: carl }, 'O')
+    expect(next.players).toEqual({ X: ana, O: carl })
+    expect(next.board).toEqual(Array(9).fill(null))
+    expect(next.turn).toBe('X')
+    expect(next.seq).toBe(left.seq + 1)
+  })
+
+  it('by O is rejected', () => {
+    const state = playing()
+    expect(applyAction(state, { type: 'leave' }, 'O')).toBe(state)
+  })
+
+  it('while already waiting is rejected', () => {
+    const state = initialState(ana)
+    expect(applyAction(state, { type: 'leave' }, 'X')).toBe(state)
+  })
+})
