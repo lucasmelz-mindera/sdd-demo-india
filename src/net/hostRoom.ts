@@ -64,7 +64,7 @@ export function createHostRoom(host: Player, events: HostRoomEvents): Promise<Ho
     conn.on('data', (data) => {
       const msg = parseMessage(data)
       if (msg?.type === 'join') update(applyAction(state, { type: 'join', player: { name: msg.name, emoji: msg.emoji } }, 'O'))
-      else if (msg?.type === 'move') update(applyAction(state, msg, 'O'))
+      else if (msg?.type === 'move' || msg?.type === 'playAgain') update(applyAction(state, msg, 'O'))
       else return
       // Changed or not, the guest gets the current state; a rejected action is answered this way.
       send(conn, { type: 'state', state })

@@ -47,6 +47,8 @@ export function parseMessage(data: unknown): Message | null {
     }
     case 'move':
       return isIndex(data.cell) ? { type: 'move', cell: data.cell } : null
+    case 'playAgain':
+      return { type: 'playAgain' }
     case 'state': {
       const state = parseState(data.state)
       return state && { type: 'state', state }
