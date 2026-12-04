@@ -25,7 +25,14 @@ export function RoomPage() {
 
 function HostView({ room }: { room: HostRoom }) {
   if (room.state.players.O === null) return <Waiting roomId={room.roomId} />
-  return <Game state={room.state} me="X" onPlay={(cell) => room.act({ type: 'move', cell })} />
+  return (
+    <Game
+      state={room.state}
+      me="X"
+      onPlay={(cell) => room.act({ type: 'move', cell })}
+      onPlayAgain={() => room.act({ type: 'playAgain' })}
+    />
+  )
 }
 
 function Waiting({ roomId }: { roomId: string }) {
@@ -71,18 +78,43 @@ function GuestView({ roomId }: { roomId: string }) {
 
   if (state) {
     // No optimistic update: the board changes only when the host's next snapshot arrives.
-    return <Game state={state} me="O" onPlay={(cell) => guestRef.current?.send({ type: 'move', cell })} />
+    return (
+      <Game
+        state={state}
+        me="O"
+        onPlay={(cell) => guestRef.current?.send({ type: 'move', cell })}
+        onPlayAgain={() => guestRef.current?.send({ type: 'playAgain' })}
+      />
+    )
   }
   if (joining) return <p className={styles.message}>Connecting…</p>
   return <ProfileForm submitLabel="Join" onSubmit={join} />
 }
 
-function Game({ state, me, onPlay }: { state: GameState; me: Mark; onPlay(cell: number): void }) {
+type GameProps = {
+  state: GameState
+  me: Mark
+  onPlay(cell: number): void
+  onPlayAgain(): void
+}
+
+function Game({ state, me, onPlay, onPlayAgain }: GameProps) {
+  const { result } = state
   return (
     <>
       <PlayersHeader players={state.players} />
       <StatusLine text={statusText(state, me)} />
-      <Board board={state.board} canPlay={(cell) => canPlay(state, me, cell)} onPlay={onPlay} />
+      <Board
+        board={state.board}
+        highlight={result && result !== 'draw' ? result.line : undefined}
+        canPlay={(cell) => canPlay(state, me, cell)}
+        onPlay={onPlay}
+      />
+      {result !== null && (
+        <button className={styles.playAgain} type="button" onClick={onPlayAgain}>
+          Play again
+        </button>
+      )}
     </>
   )
 }

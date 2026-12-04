@@ -26,6 +26,11 @@ describe('parseMessage: valid messages', () => {
     }
   })
 
+  it('parses playAgain', () => {
+    expect(parseMessage({ type: 'playAgain' })).toEqual({ type: 'playAgain' })
+    expect(parseMessage({ type: 'playAgain', cell: 3 })).toEqual({ type: 'playAgain' })
+  })
+
   it('parses state', () => {
     const state = applyAction(playing(), { type: 'move', cell: 4 }, 'X')
     expect(parseMessage({ type: 'state', state })).toEqual({ type: 'state', state })

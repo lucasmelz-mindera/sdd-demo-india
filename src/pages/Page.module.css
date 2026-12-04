@@ -39,3 +39,15 @@
   margin-left: 12px;
   color: var(--muted);
 }
+
+.playAgain {
+  display: block;
+  margin: 24px auto 0;
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+  cursor: pointer;
+}

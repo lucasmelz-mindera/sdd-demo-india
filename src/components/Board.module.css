@@ -44,3 +44,9 @@
 .cell.O:disabled {
   color: var(--o);
 }
+
+.cell.win,
+.cell.win:disabled {
+  border-color: currentColor;
+  background: color-mix(in srgb, currentColor 16%, var(--surface));
+}

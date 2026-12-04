@@ -6,7 +6,7 @@ import { hostPeerId } from '../room/roomId'
 export type GuestRoomEvents = { onState(state: GameState): void }
 
 export type GuestRoom = {
-  send(msg: Extract<Message, { type: 'move' }>): void
+  send(msg: Extract<Message, { type: 'move' } | { type: 'playAgain' }>): void
   close(): void
 }
 
