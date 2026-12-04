@@ -1,0 +1,41 @@
+.error {
+  color: var(--x);
+  font-weight: 600;
+}
+
+.message {
+  text-align: center;
+  font-size: 1.125rem;
+  color: var(--muted);
+}
+
+.link {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.875rem;
+  user-select: all;
+  word-break: break-all;
+}
+
+.copy {
+  margin: 12px 0 24px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.copied {
+  margin-left: 12px;
+  color: var(--muted);
+}

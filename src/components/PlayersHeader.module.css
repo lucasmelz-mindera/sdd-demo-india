@@ -1,0 +1,25 @@
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 1.125rem;
+  margin-bottom: 16px;
+}
+
+.seat {
+  font-weight: 600;
+}
+
+.vs {
+  color: var(--muted);
+}
+
+.X {
+  color: var(--x);
+}
+
+.O {
+  color: var(--o);
+}
