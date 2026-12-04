@@ -51,6 +51,8 @@ export function parseMessage(data: unknown): Message | null {
       const state = parseState(data.state)
       return state && { type: 'state', state }
     }
+    case 'roomFull':
+      return { type: 'roomFull' }
     default:
       return null
   }

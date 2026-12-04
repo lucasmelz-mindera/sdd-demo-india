@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { Board } from '../components/Board'
+import { Notice } from '../components/Notice'
 import { PlayersHeader } from '../components/PlayersHeader'
 import { ProfileForm } from '../components/ProfileForm'
 import { StatusLine } from '../components/StatusLine'
@@ -8,9 +9,12 @@ import type { GameState, Mark, Player } from '../games/tictactoe/types'
 import { canPlay, statusText } from '../games/tictactoe/view'
 import type { HostRoom } from '../net/hostRoom'
 import { joinRoom, type GuestRoom } from '../net/guestRoom'
-import { roomLink } from '../room/roomId'
+import { isRoomId, roomLink } from '../room/roomId'
 import { useHostRoom } from '../room/useRoomSession'
 import styles from './Page.module.css'
+
+const ROOM_NOT_FOUND = 'Room not found — it may have closed'
+const ROOM_FULL = 'Room full — this game already has two players'
 
 export function RoomPage() {
   const { roomId = '' } = useParams()
@@ -18,7 +22,14 @@ export function RoomPage() {
   return (
     <main>
       <h1>Tic-Tac-Toe</h1>
-      {room ? <HostView room={room} /> : <GuestView key={roomId} roomId={roomId} />}
+      {room ? (
+        <HostView room={room} />
+      ) : isRoomId(roomId) ? (
+        <GuestView key={roomId} roomId={roomId} />
+      ) : (
+        // A malformed ID can't name a real room, so there is nothing to connect to.
+        <Notice message={ROOM_NOT_FOUND} />
+      )}
     </main>
   )
 }
@@ -59,21 +70,27 @@ function Waiting({ roomId }: { roomId: string }) {
 
 function GuestView({ roomId }: { roomId: string }) {
   const guestRef = useRef<GuestRoom | null>(null)
-  const [joining, setJoining] = useState(false)
+  const [phase, setPhase] = useState<'form' | 'connecting' | 'notFound' | 'full'>('form')
   const [state, setState] = useState<GameState | null>(null)
 
   useEffect(() => () => guestRef.current?.close(), [])
 
   function join(guest: Player) {
-    setJoining(true)
-    guestRef.current = joinRoom(roomId, guest, { onState: setState })
+    setPhase('connecting')
+    guestRef.current = joinRoom(roomId, guest, {
+      onState: setState,
+      onRoomNotFound: () => setPhase('notFound'),
+      onRoomFull: () => setPhase('full'),
+    })
   }
 
   if (state) {
     // No optimistic update: the board changes only when the host's next snapshot arrives.
     return <Game state={state} me="O" onPlay={(cell) => guestRef.current?.send({ type: 'move', cell })} />
   }
-  if (joining) return <p className={styles.message}>Connecting…</p>
+  if (phase === 'notFound') return <Notice message={ROOM_NOT_FOUND} />
+  if (phase === 'full') return <Notice message={ROOM_FULL} />
+  if (phase === 'connecting') return <p className={styles.message}>Connecting…</p>
   return <ProfileForm submitLabel="Join" onSubmit={join} />
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { generateRoomId, hostPeerId } from './roomId'
+import { generateRoomId, hostPeerId, isRoomId } from './roomId'
 
 const PEERJS_ID = /^[A-Za-z0-9]+(?:[ _-][A-Za-z0-9]+)*$/
 
@@ -39,5 +39,28 @@ describe('hostPeerId', () => {
   it('matches the PeerJS ID regex', () => {
     expect(hostPeerId('abc123')).toMatch(PEERJS_ID)
     expect(hostPeerId(generateRoomId())).toMatch(PEERJS_ID)
+  })
+})
+
+describe('isRoomId', () => {
+  it('accepts 6 chars of [a-z0-9]', () => {
+    expect(isRoomId('abc123')).toBe(true)
+    expect(isRoomId('000000')).toBe(true)
+    expect(isRoomId('zzzzzz')).toBe(true)
+    expect(isRoomId(generateRoomId())).toBe(true)
+  })
+
+  it('rejects the wrong length', () => {
+    expect(isRoomId('')).toBe(false)
+    expect(isRoomId('abc12')).toBe(false)
+    expect(isRoomId('abc1234')).toBe(false)
+  })
+
+  it('rejects characters outside [a-z0-9]', () => {
+    expect(isRoomId('ABC123')).toBe(false)
+    expect(isRoomId('abc-12')).toBe(false)
+    expect(isRoomId('abc 12')).toBe(false)
+    expect(isRoomId('abc12é')).toBe(false)
+    expect(isRoomId('abc12\n')).toBe(false)
   })
 })

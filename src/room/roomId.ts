@@ -17,6 +17,13 @@ export function generateRoomId(randomBytes: RandomBytes = cryptoBytes): string {
   return id
 }
 
+const ROOM_ID = /^[a-z0-9]{6}$/
+
+/** A link whose room ID fails this is "Room not found" without ever connecting. */
+export function isRoomId(s: string): boolean {
+  return ROOM_ID.test(s)
+}
+
 export function hostPeerId(roomId: string): string {
   return `tictactoe-sdd-${roomId}`
 }

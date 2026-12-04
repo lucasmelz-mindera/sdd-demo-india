@@ -1,4 +1,4 @@
-import { HashRouter, Route, Routes } from 'react-router-dom'
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { CreateRoomPage } from './pages/CreateRoomPage'
 import { HomePage } from './pages/HomePage'
 import { RoomPage } from './pages/RoomPage'
@@ -12,6 +12,7 @@ export default function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/tictactoe" element={<CreateRoomPage />} />
           <Route path="/tictactoe/:roomId" element={<RoomPage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </RoomSessionProvider>
     </HashRouter>

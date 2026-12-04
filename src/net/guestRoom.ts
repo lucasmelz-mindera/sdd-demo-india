@@ -3,7 +3,13 @@ import { isNewerState, parseMessage } from '../games/tictactoe/protocol'
 import type { GameState, Message, Player } from '../games/tictactoe/types'
 import { hostPeerId } from '../room/roomId'
 
-export type GuestRoomEvents = { onState(state: GameState): void }
+export type GuestRoomEvents = {
+  onState(state: GameState): void
+  /** No host holds the room's peer ID; PeerJS reports `peer-unavailable` after about 5 s. */
+  onRoomNotFound(): void
+  /** The host already has a guest. */
+  onRoomFull(): void
+}
 
 export type GuestRoom = {
   send(msg: Extract<Message, { type: 'move' }>): void
@@ -25,10 +31,21 @@ export function joinRoom(roomId: string, guest: Player, events: GuestRoomEvents)
     })
     c.on('data', (data) => {
       const msg = parseMessage(data)
+      if (msg?.type === 'roomFull') {
+        peer.destroy()
+        events.onRoomFull()
+        return
+      }
       if (msg?.type !== 'state' || !isNewerState(latest, msg.state)) return
       latest = msg.state
       events.onState(msg.state)
     })
+  })
+
+  peer.on('error', (error) => {
+    if (error.type !== 'peer-unavailable') return
+    peer.destroy()
+    events.onRoomNotFound()
   })
 
   return {
