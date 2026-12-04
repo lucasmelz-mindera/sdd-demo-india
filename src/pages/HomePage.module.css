@@ -1,0 +1,35 @@
+.games {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.game {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 1.25rem;
+  font-weight: 600;
+  text-decoration: none;
+  text-align: left;
+}
+
+a.game:hover {
+  border-color: var(--accent);
+}
+
+.game:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.soon {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--muted);
+}

@@ -1,0 +1,46 @@
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  width: min(100%, 360px);
+  margin: 0 auto;
+}
+
+.cell {
+  aspect-ratio: 1;
+  font-size: 3rem;
+  font-weight: 700;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.cell:enabled {
+  cursor: pointer;
+}
+
+.cell:enabled:hover {
+  border-color: var(--accent);
+}
+
+.cell:disabled {
+  cursor: default;
+  color: var(--text);
+}
+
+.X {
+  color: var(--x);
+}
+
+.O {
+  color: var(--o);
+}
+
+.cell.X:disabled {
+  color: var(--x);
+}
+
+.cell.O:disabled {
+  color: var(--o);
+}
